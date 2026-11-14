@@ -1,0 +1,355 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Smart City Incident & Resource Management - serverless backend (API Gateway, Lambda Node.js 22,
+  DynamoDB + Streams, S3, EventBridge, CloudWatch). Built for the AWS Academy Learner Lab:
+  every function uses the existing LabRole, no IAM role is created.
+
+Parameters:
+  Stage:
+    Type: String
+    Default: dev
+  JwtSecret:
+    Type: String
+    NoEcho: true
+    MinLength: 16
+    Description: Secret used to sign login tokens (any long random string).
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Architectures: [x86_64]
+    MemorySize: 256
+    Timeout: 10
+    CodeUri: backend/
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref MainTable
+        # Built with !Sub (not !Ref) to avoid a circular dependency bucket <-> S3-triggered function.
+        PHOTOS_BUCKET: !Sub '${AWS::StackName}-photos-${AWS::AccountId}'
+        STORAGE: s3
+        JWT_SECRET: !Ref JwtSecret
+        CORS_ORIGIN: '*'
+        NODE_OPTIONS: --enable-source-maps
+
+Resources:
+  # ---------------------------------------------------------------- data
+  MainTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: PK, AttributeType: S }
+        - { AttributeName: SK, AttributeType: S }
+        - { AttributeName: GSI1PK, AttributeType: S }
+        - { AttributeName: GSI1SK, AttributeType: S }
+        - { AttributeName: GSI2PK, AttributeType: S }
+        - { AttributeName: GSI2SK, AttributeType: S }
+        - { AttributeName: GSI3PK, AttributeType: S }
+        - { AttributeName: GSI3SK, AttributeType: S }
+        - { AttributeName: GSI4PK, AttributeType: S }
+        - { AttributeName: GSI4SK, AttributeType: S }
+      KeySchema:
+        - { AttributeName: PK, KeyType: HASH }
+        - { AttributeName: SK, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: GSI1   # reports of a citizen
+          KeySchema: [{ AttributeName: GSI1PK, KeyType: HASH }, { AttributeName: GSI1SK, KeyType: RANGE }]
+          Projection: { ProjectionType: ALL }
+        - IndexName: GSI2   # incidents by status / users by role
+          KeySchema: [{ AttributeName: GSI2PK, KeyType: HASH }, { AttributeName: GSI2SK, KeyType: RANGE }]
+          Projection: { ProjectionType: ALL }
+        - IndexName: GSI3   # incidents assigned to an operator
+          KeySchema: [{ AttributeName: GSI3PK, KeyType: HASH }, { AttributeName: GSI3SK, KeyType: RANGE }]
+          Projection: { ProjectionType: ALL }
+        - IndexName: GSI4   # incidents by geohash cell (duplicate detection)
+          KeySchema: [{ AttributeName: GSI4PK, KeyType: HASH }, { AttributeName: GSI4SK, KeyType: RANGE }]
+          Projection: { ProjectionType: ALL }
+      StreamSpecification:
+        StreamViewType: NEW_AND_OLD_IMAGES
+
+  PhotosBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub '${AWS::StackName}-photos-${AWS::AccountId}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods: [PUT, GET]
+            AllowedOrigins: ['*']
+            AllowedHeaders: ['*']
+            MaxAge: 3000
+
+  WebBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub '${AWS::StackName}-web-${AWS::AccountId}'
+      WebsiteConfiguration:
+        IndexDocument: index.html
+        ErrorDocument: index.html   # lets the React router handle deep links
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: false
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: false
+
+  WebBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref WebBucket
+      PolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal: '*'
+            Action: s3:GetObject
+            Resource: !Sub '${WebBucket.Arn}/*'
+
+  # ---------------------------------------------------------------- API
+  Api:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub '${AWS::StackName}-api'
+      StageName: !Ref Stage
+      Cors:
+        AllowMethods: "'GET,POST,PUT,PATCH,DELETE,OPTIONS'"
+        AllowHeaders: "'Content-Type,Authorization'"
+        AllowOrigin: "'*'"
+      GatewayResponses:
+        DEFAULT_4XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: "'*'"
+              Access-Control-Allow-Headers: "'Content-Type,Authorization'"
+        DEFAULT_5XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: "'*'"
+      MethodSettings:
+        - ResourcePath: '/*'
+          HttpMethod: '*'
+          ThrottlingBurstLimit: 100
+          ThrottlingRateLimit: 50
+          # Detailed per-route metrics are billed as custom CloudWatch metrics (24 routes x ~5 metrics).
+          # The free API-level metrics (Count, Latency, 4XXError, 5XXError by ApiName) feed the alarm and dashboard.
+          MetricsEnabled: false
+
+  AuthFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/auth.handler
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole'
+      Events:
+        Register: { Type: Api, Properties: { RestApiId: !Ref Api, Path: /auth/register, Method: post } }
+        Login: { Type: Api, Properties: { RestApiId: !Ref Api, Path: /auth/login, Method: post } }
+        Me: { Type: Api, Properties: { RestApiId: !Ref Api, Path: /me, Method: get } }
+        MyNotifications: { Type: Api, Properties: { RestApiId: !Ref Api, Path: /me/notifications, Method: get } }
+
+  IncidentsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/incidents.handler
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole'
+      Events:
+        CreateUpload: { Type: Api, Properties: { RestApiId: !Ref Api, Path: /uploads, Method: post } }
+        CreateReport: { Type: Api, Properties: { RestApiId: !Ref Api, Path: /reports, Method: post } }
+        PreviewReport: { Type: Api, Properties: { RestApiId: !Ref Api, Path: /reports/preview, Method: post } }
+        MyReports: { Type: Api, Properties: { RestApiId: !Ref Api, Path: /reports/mine, Method: get } }
+        ListIncidents: { Type: Api, Properties: { RestApiId: !Ref Api, Path: /incidents, Method: get } }
+        GetIncident: { Type: Api, Properties: { RestApiId: !Ref Api, Path: '/incidents/{id}', Method: get } }
+        Transition: { Type: Api, Properties: { RestApiId: !Ref Api, Path: '/incidents/{id}/transitions', Method: post } }
+        Assign: { Type: Api, Properties: { RestApiId: !Ref Api, Path: '/incidents/{id}/assign', Method: post } }
+        Comment: { Type: Api, Properties: { RestApiId: !Ref Api, Path: '/incidents/{id}/comments', Method: post } }
+        Merge: { Type: Api, Properties: { RestApiId: !Ref Api, Path: '/incidents/{id}/merge', Method: post } }
+
+  AdminFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/admin.handler
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole'
+      Events:
+        ListCategories: { Type: Api, Properties: { RestApiId: !Ref Api, Path: /categories, Method: get } }
+        CreateCategory: { Type: Api, Properties: { RestApiId: !Ref Api, Path: /admin/categories, Method: post } }
+        UpdateCategory: { Type: Api, Properties: { RestApiId: !Ref Api, Path: '/admin/categories/{code}', Method: put } }
+        ListUsers: { Type: Api, Properties: { RestApiId: !Ref Api, Path: /admin/users, Method: get } }
+        CreateOperator: { Type: Api, Properties: { RestApiId: !Ref Api, Path: /admin/operators, Method: post } }
+        UpdateUser: { Type: Api, Properties: { RestApiId: !Ref Api, Path: '/admin/users/{id}', Method: patch } }
+        ListOperators: { Type: Api, Properties: { RestApiId: !Ref Api, Path: /operators, Method: get } }
+        Stats: { Type: Api, Properties: { RestApiId: !Ref Api, Path: /admin/stats, Method: get } }
+        PublicStats: { Type: Api, Properties: { RestApiId: !Ref Api, Path: /stats/public, Method: get } }
+        Zones: { Type: Api, Properties: { RestApiId: !Ref Api, Path: /zones, Method: get } }
+
+  # ---------------------------------------------------------------- events
+  # Event flow 1: photo uploaded to S3 -> validated (type by magic bytes, size).
+  PhotoProcessorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/photoProcessor.handler
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole'
+      Events:
+        PhotoUploaded:
+          Type: S3
+          Properties:
+            Bucket: !Ref PhotosBucket
+            Events: s3:ObjectCreated:*
+            Filter:
+              S3Key:
+                Rules: [{ Name: prefix, Value: photos/ }]
+
+  # Event flow 2: any incident change in DynamoDB -> notify the citizens who reported it.
+  NotifierFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/notifier.handler
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole'
+      Events:
+        TableStream:
+          Type: DynamoDB
+          Properties:
+            Stream: !GetAtt MainTable.StreamArn
+            StartingPosition: LATEST
+            BatchSize: 25
+            MaximumRetryAttempts: 3
+            BisectBatchOnFunctionError: true
+            FunctionResponseTypes: [ReportBatchItemFailures]
+            FilterCriteria:   # only incident items wake the function up (saves invocations)
+              Filters:
+                - Pattern: '{"dynamodb":{"Keys":{"PK":{"S":[{"prefix":"INC#"}]}}}}'
+
+  # Event flow 3: every hour, open incidents get older -> priority recomputed.
+  PriorityRefreshFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/priorityRefresh.handler
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole'
+      Timeout: 60
+      Events:
+        Hourly:
+          Type: Schedule
+          Properties:
+            Schedule: rate(1 hour)
+
+  # ---------------------------------------------------------------- monitoring
+  # Short retention keeps CloudWatch Logs cheap in the Learner Lab.
+  AuthLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub '/aws/lambda/${AuthFunction}', RetentionInDays: 7 } }
+  IncidentsLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub '/aws/lambda/${IncidentsFunction}', RetentionInDays: 7 } }
+  AdminLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub '/aws/lambda/${AdminFunction}', RetentionInDays: 7 } }
+  PhotoLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub '/aws/lambda/${PhotoProcessorFunction}', RetentionInDays: 7 } }
+  NotifierLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub '/aws/lambda/${NotifierFunction}', RetentionInDays: 7 } }
+  PriorityLogs: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub '/aws/lambda/${PriorityRefreshFunction}', RetentionInDays: 7 } }
+
+  ApiServerErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${AWS::StackName}-api-5xx'
+      AlarmDescription: The API returned server errors (5xx).
+      Namespace: AWS/ApiGateway
+      MetricName: 5XXError
+      Dimensions: [{ Name: ApiName, Value: !Sub '${AWS::StackName}-api' }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  IncidentsErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${AWS::StackName}-incidents-errors'
+      AlarmDescription: The incidents Lambda crashed.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Ref IncidentsFunction }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  NotifierErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${AWS::StackName}-notifier-errors'
+      AlarmDescription: Notifications from the DynamoDB stream are failing.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Ref NotifierFunction }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  PhotosRejectedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${AWS::StackName}-photos-rejected'
+      AlarmDescription: Many invalid files uploaded in 5 minutes (abuse or a broken client).
+      Namespace: SmartCity
+      MetricName: PhotosRejected
+      Dimensions: [{ Name: Service, Value: !Ref PhotoProcessorFunction }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 10
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  Dashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub '${AWS::StackName}-${Stage}'
+      DashboardBody: !Sub |
+        {
+          "widgets": [
+            { "type": "metric", "x": 0, "y": 0, "width": 12, "height": 6,
+              "properties": { "title": "API requests and errors", "region": "${AWS::Region}", "stat": "Sum", "period": 300,
+                "metrics": [["AWS/ApiGateway", "Count", "ApiName", "${AWS::StackName}-api"], [".", "4XXError", ".", "."], [".", "5XXError", ".", "."]] } },
+            { "type": "metric", "x": 12, "y": 0, "width": 12, "height": 6,
+              "properties": { "title": "API latency (p50 / p95)", "region": "${AWS::Region}", "period": 300,
+                "metrics": [["AWS/ApiGateway", "Latency", "ApiName", "${AWS::StackName}-api", { "stat": "p50" }], ["...", { "stat": "p95" }]] } },
+            { "type": "metric", "x": 0, "y": 6, "width": 12, "height": 6,
+              "properties": { "title": "Business events", "region": "${AWS::Region}", "stat": "Sum", "period": 300,
+                "metrics": [
+                  [{ "expression": "SEARCH('{SmartCity,Service} MetricName=\"IncidentsCreated\"', 'Sum', 300)", "id": "e1" }],
+                  [{ "expression": "SEARCH('{SmartCity,Service} MetricName=\"DuplicatesLinked\"', 'Sum', 300)", "id": "e2" }],
+                  [{ "expression": "SEARCH('{SmartCity,Service} MetricName=\"StatusChanges\"', 'Sum', 300)", "id": "e3" }],
+                  [{ "expression": "SEARCH('{SmartCity,Service} MetricName=\"TransitionsRejected\"', 'Sum', 300)", "id": "e4" }],
+                  [{ "expression": "SEARCH('{SmartCity,Service} MetricName=\"NotificationsSent\"', 'Sum', 300)", "id": "e5" }]
+                ] } },
+            { "type": "metric", "x": 12, "y": 6, "width": 12, "height": 6,
+              "properties": { "title": "Lambda errors and throttles", "region": "${AWS::Region}", "stat": "Sum", "period": 300,
+                "metrics": [
+                  ["AWS/Lambda", "Errors", "FunctionName", "${IncidentsFunction}"], ["...", "${AuthFunction}"], ["...", "${AdminFunction}"],
+                  ["...", "${NotifierFunction}"], ["...", "${PhotoProcessorFunction}"], ["AWS/Lambda", "Throttles", "FunctionName", "${IncidentsFunction}"]
+                ] } },
+            { "type": "metric", "x": 0, "y": 12, "width": 12, "height": 6,
+              "properties": { "title": "Lambda duration p95 (ms)", "region": "${AWS::Region}", "stat": "p95", "period": 300,
+                "metrics": [["AWS/Lambda", "Duration", "FunctionName", "${IncidentsFunction}"], ["...", "${AuthFunction}"], ["...", "${AdminFunction}"], ["...", "${NotifierFunction}"]] } },
+            { "type": "metric", "x": 12, "y": 12, "width": 12, "height": 6,
+              "properties": { "title": "DynamoDB consumed capacity", "region": "${AWS::Region}", "stat": "Sum", "period": 300,
+                "metrics": [["AWS/DynamoDB", "ConsumedReadCapacityUnits", "TableName", "${MainTable}"], [".", "ConsumedWriteCapacityUnits", ".", "."]] } }
+          ]
+        }
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the REST API (put it in frontend/.env as VITE_API_URL)
+    Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.amazonaws.com/${Stage}'
+  WebsiteUrl:
+    Description: Public URL of the React app
+    Value: !GetAtt WebBucket.WebsiteURL
+  WebBucketName:
+    Value: !Ref WebBucket
+  PhotosBucketName:
+    Value: !Ref PhotosBucket
+  TableName:
+    Value: !Ref MainTable
+  DashboardUrl:
+    Value: !Sub 'https://${AWS::Region}.console.aws.amazon.com/cloudwatch/home?region=${AWS::Region}#dashboards:name=${AWS::StackName}-${Stage}'

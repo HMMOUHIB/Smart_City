@@ -1,0 +1,1 @@
+{"dynamodb":{"Keys":{"PK":{"S":[{"prefix":"INC#"}]}}}}

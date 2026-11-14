@@ -1,0 +1,426 @@
+@import 'tailwindcss';
+
+/* ============================================================
+   Design tokens - "Porcelaine" (v4)
+   Light, glassy city dashboard: porcelain surfaces, one violet accent, sky as a quiet second hue.
+   Every colour, radius, shadow and duration used by the app lives here.
+   Tailwind turns them into utilities: bg-panel, text-fg-muted, rounded-lg, shadow-glow...
+   ============================================================ */
+@theme static {
+  /* surfaces */
+  --color-bg: #eef0f9;
+  --color-bg-raised: #f7f8fd;
+  --color-panel: rgb(255 255 255 / 0.68);
+  --color-panel-solid: #ffffff;
+  --color-panel-hover: rgb(91 76 245 / 0.07);
+  --color-line: rgb(36 44 96 / 0.09);
+  --color-line-strong: rgb(36 44 96 / 0.17);
+
+  /* text (AA on --color-bg: fg 16.2:1, muted 7.1:1, subtle 4.7:1) */
+  --color-fg: #131836;
+  --color-fg-muted: #4b5476;
+  --color-fg-subtle: #646c8c;
+
+  /* the single accent (violet) + a quiet second hue for data */
+  --color-accent: #5b4cf5;
+  --color-accent-strong: #4a3ae0;
+  --color-accent-soft: rgb(91 76 245 / 0.1);
+  --color-accent-fg: #ffffff;
+  --color-sky: #2e8ff0;
+  --color-ink: #100c24;
+
+  /* priority - used by badges, markers and charts (text-safe on white) */
+  --color-prio-high: #e03e47;
+  --color-prio-medium: #c46a00;
+  --color-prio-low: #0b9580;
+
+  /* lifecycle status */
+  --color-st-pending: #7d86a6;
+  --color-st-reviewed: #2e7ff0;
+  --color-st-assigned: #7a5cff;
+  --color-st-progress: #e86f12;
+  --color-st-resolved: #16a34a;
+  --color-st-closed: #6b7392;
+
+  /* categorical series (fixed order, checked for CVD and contrast on white) */
+  --color-cat-1: #3987e5;
+  --color-cat-2: #d95926;
+  --color-cat-3: #199e70;
+  --color-cat-4: #c98500;
+  --color-cat-5: #d55181;
+  --color-cat-6: #8576f0;
+  --color-cat-other: #8a93ad;
+
+  /* feedback */
+  --color-danger: #e03e47;
+  --color-success: #16a34a;
+  --color-warning: #c46a00;
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+
+  --shadow-glass: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(30 36 90 / 0.05), 0 14px 34px -16px rgb(40 44 120 / 0.22);
+  --shadow-glow: 0 0 0 1px rgb(91 76 245 / 0.45), 0 10px 28px -8px rgb(91 76 245 / 0.45);
+  --shadow-pop: 0 30px 70px -24px rgb(30 30 90 / 0.35), 0 2px 6px rgb(30 30 90 / 0.06);
+  --shadow-lift: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 2px 4px rgb(30 36 90 / 0.04), 0 24px 48px -22px rgb(56 46 160 / 0.32);
+
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  @keyframes shimmer {
+    from { background-position: -200% 0; }
+    to { background-position: 200% 0; }
+  }
+}
+
+/* motion durations (also read by Motion through lib/motion.js) */
+:root {
+  --dur-fast: 160ms;
+  --dur-base: 240ms;
+  --dur-slow: 500ms;
+  color-scheme: light;
+}
+
+/* Glass panel: translucent white, blurred, hairline border, soft lavender shadow. */
+@utility glass {
+  background: var(--color-panel);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgb(255 255 255 / 0.75);
+  box-shadow: var(--shadow-glass), 0 0 0 1px var(--color-line);
+}
+
+@utility focus-ring {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Violet gradient text for one or two words of a headline. */
+@utility text-gradient {
+  background: linear-gradient(100deg, #5b4cf5 10%, #8a5cf6 55%, #2e8ff0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@layer base {
+  html, body, #root { min-height: 100%; }
+  body {
+    background:
+      radial-gradient(900px 620px at 92% -8%, rgb(140 120 255 / 0.22), transparent 62%),
+      radial-gradient(760px 560px at -6% 18%, rgb(120 190 255 / 0.2), transparent 60%),
+      radial-gradient(900px 700px at 50% 120%, rgb(190 170 255 / 0.18), transparent 60%),
+      var(--color-bg);
+    background-attachment: fixed;
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.025em; }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  ::selection { background: rgb(91 76 245 / 0.22); }
+  input[type='range'] { accent-color: var(--color-accent); }
+}
+
+/* Faint dotted survey grid used behind the app (no map download on every page). */
+.app-canvas {
+  background-image: radial-gradient(rgb(36 44 96 / 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse at 60% 30%, #000 30%, transparent 75%);
+}
+
+/* ============================================================
+   Isometric city (components/city/IsoCity.jsx)
+   ============================================================ */
+.iso-city { --float: 6px; }
+.iso-city__float { animation: iso-float 7s ease-in-out infinite; }
+@keyframes iso-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--float) * -1)); } }
+.iso-rise { transform-box: fill-box; transform-origin: 50% 100%; animation: iso-rise 900ms var(--ease-out) both; }
+@keyframes iso-rise { from { transform: scaleY(0.02); opacity: 0; } 40% { opacity: 1; } to { transform: scaleY(1); opacity: 1; } }
+.iso-flow { stroke-dasharray: 10 18; animation: iso-flow 2.4s linear infinite; }
+@keyframes iso-flow { to { stroke-dashoffset: -56; } }
+.iso-blink { animation: iso-blink 2.6s ease-in-out infinite; }
+@keyframes iso-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.iso-pin { cursor: default; outline: none; }
+.iso-pin[role='button'] { cursor: pointer; }
+.iso-pin__head { transition: transform var(--dur-fast) var(--ease-out); transform-box: fill-box; transform-origin: 50% 100%; }
+.iso-pin:hover .iso-pin__head, .iso-pin:focus-visible .iso-pin__head, .iso-pin--on .iso-pin__head { transform: translateY(-4px) scale(1.12); }
+.iso-pin:focus-visible .iso-pin__ring { stroke: var(--color-fg); stroke-width: 2.5; }
+.iso-pin__pulse { transform-box: fill-box; transform-origin: center; animation: iso-pulse 2.2s var(--ease-out) infinite; }
+@keyframes iso-pulse { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(2.6); opacity: 0; } }
+
+/* ============================================================
+   Maps (MapLibre "Porcelaine") and their markers
+   ============================================================ */
+.city-map .maplibregl-ctrl-attrib { background: rgb(255 255 255 / 0.8); color: var(--color-fg-subtle); font-size: 10px; }
+.city-map .maplibregl-ctrl-attrib a { color: var(--color-fg-muted); }
+.city-map .maplibregl-ctrl-group { background: rgb(255 255 255 / 0.9); border: 1px solid var(--color-line); border-radius: 12px; box-shadow: var(--shadow-glass); overflow: hidden; }
+.city-map .maplibregl-ctrl-group button + button { border-top-color: var(--color-line); }
+.city-map .maplibregl-canvas:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.city-marker { cursor: default; }
+.city-marker[role='button'] { cursor: pointer; }
+.city-marker:focus-visible { outline: none; }
+.city-marker:focus-visible .sign-pin__plate { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+
+/* CSS street grid: placeholder while MapLibre loads, and fallback without WebGL */
+.city-grid {
+  background:
+    radial-gradient(ellipse at 60% 40%, rgb(91 76 245 / 0.08), transparent 60%),
+    repeating-linear-gradient(8deg, transparent 0 46px, rgb(91 76 245 / 0.08) 46px 47px),
+    repeating-linear-gradient(98deg, transparent 0 58px, rgb(46 143 240 / 0.07) 58px 59px),
+    #f1f2fa;
+}
+
+/* Glowing beacon: priority colour in --c, size in --s */
+.beacon { position: relative; display: block; width: var(--s); height: var(--s); border-radius: 9999px; background: var(--c); color: var(--c); border: 2px solid #fff; box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 30%, transparent), 0 4px 10px -2px var(--c); }
+.beacon--ring { border-color: var(--color-fg); }
+.beacon--pulse::after { content: ''; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid var(--c); animation: beacon-ping 2.2s var(--ease-out) infinite; }
+@keyframes beacon-ping { 0% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(3.4); opacity: 0; } }
+
+/* Street-sign pin: white plate + post + footprint; colour in --c */
+.sign-pin { position: relative; display: flex; flex-direction: column; align-items: center; transition: transform var(--dur-fast) var(--ease-out); }
+.sign-pin__plate { display: grid; place-items: center; width: 30px; height: 30px; color: var(--c); background: #fff; border: 2px solid var(--c); border-radius: 10px; box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--c) 70%, transparent), 0 0 0 3px rgb(255 255 255 / 0.7); }
+.sign-pin__post { width: 2px; height: 10px; background: linear-gradient(var(--c), transparent); }
+.sign-pin__foot { width: 14px; height: 5px; margin-top: -1px; border-radius: 50%; background: var(--c); opacity: 0.35; filter: blur(1.5px); }
+.sign-pin--selected .sign-pin__plate { width: 36px; height: 36px; color: #fff; background: var(--c); box-shadow: 0 10px 22px -6px var(--c), 0 0 0 4px rgb(255 255 255 / 0.85); }
+.sign-pin--mine .sign-pin__plate { border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); }
+.sign-pin--mine .sign-pin__plate > svg { transform: rotate(45deg); }
+.sign-pin--lift { transform: translateY(-6px); }
+.city-marker:hover .sign-pin { transform: translateY(-3px); }
+.city-marker .beacon { position: absolute; left: 50%; bottom: -3px; transform: translateX(-50%); }
+.city-marker > .beacon:only-child { position: relative; left: auto; bottom: auto; transform: none; }
+
+/* Entrance used by landing and auth panels (CSS only, paints with the HTML) */
+.rise-in { animation: rise-in var(--dur-slow) var(--ease-out) both; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* Live dot: small pulsing status light ("en direct") */
+.live-dot { position: relative; display: inline-block; width: 8px; height: 8px; border-radius: 9999px; background: var(--c, var(--color-success)); }
+.live-dot::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: beacon-ping 1.8s var(--ease-out) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Radix enter/exit animations (driven by data-state; reduced motion handled above) */
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+@keyframes pop-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.98); } }
+@keyframes slide-in-right { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes slide-out-right { from { transform: translateX(0); } to { transform: translateX(100%); } }
+@keyframes slide-in-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes slide-out-down { from { transform: translateY(0); } to { transform: translateY(100%); } }
+@keyframes tip-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
+
+.anim-overlay[data-state='open'] { animation: fade-in var(--dur-base) var(--ease-out); }
+.anim-overlay[data-state='closed'] { animation: fade-out var(--dur-fast) var(--ease-in); }
+.anim-dialog[data-state='open'] { animation: pop-in var(--dur-base) var(--ease-out); }
+.anim-dialog[data-state='closed'] { animation: pop-out var(--dur-fast) var(--ease-in); }
+.anim-sheet-right[data-state='open'] { animation: slide-in-right 280ms var(--ease-out); }
+.anim-sheet-right[data-state='closed'] { animation: slide-out-right 200ms var(--ease-in); }
+.anim-sheet-bottom[data-state='open'] { animation: slide-in-up 280ms var(--ease-out); }
+.anim-sheet-bottom[data-state='closed'] { animation: slide-out-down 200ms var(--ease-in); }
+.anim-tip[data-state='delayed-open'], .anim-tip[data-state='instant-open'] { animation: tip-in var(--dur-fast) var(--ease-out); }
+
+@layer components {
+/* ============================================================
+   Buttons and surfaces (own styles, v4)
+   ============================================================ */
+
+/* Primary: violet pill with a top highlight and a coloured shadow. Works on <a> and <button>. */
+.btn-primary {
+  color: #fff;
+  background: linear-gradient(180deg, #6d5ff8 0%, #5242ef 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -2px 0 rgb(30 10 120 / 0.22), 0 10px 22px -10px rgb(82 66 239 / 0.75), 0 1px 2px rgb(30 20 90 / 0.2);
+}
+.btn-primary:hover { background: linear-gradient(180deg, #7a6dfa 0%, #5a4bf2 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 -2px 0 rgb(30 10 120 / 0.22), 0 14px 28px -10px rgb(82 66 239 / 0.85), 0 1px 2px rgb(30 20 90 / 0.2); }
+
+/* Soft: white glass pill with hairline border (secondary actions, over the city too). */
+.btn-soft {
+  color: var(--color-fg);
+  background: rgb(255 255 255 / 0.82);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--color-line-strong);
+  box-shadow: 0 1px 2px rgb(30 36 90 / 0.06), 0 8px 18px -12px rgb(40 44 120 / 0.3);
+}
+.btn-soft:hover { color: var(--color-accent); border-color: rgb(91 76 245 / 0.45); background: #fff; }
+
+/* Icon button: white rounded square, icon turns violet on hover. */
+.btn-icon {
+  color: var(--color-fg-muted);
+  background: rgb(255 255 255 / 0.85);
+  border: 1px solid var(--color-line);
+  box-shadow: 0 1px 2px rgb(30 36 90 / 0.06);
+  border-radius: 12px;
+}
+.btn-icon:hover { color: var(--color-accent); background: #fff; border-color: rgb(91 76 245 / 0.3); }
+.btn-icon > svg { transition: transform var(--dur-base) var(--ease-out); }
+.btn-icon:hover > svg { transform: scale(1.08); }
+
+/* Elevated card: the big rounded tiles of the dashboards. */
+.card-xl {
+  position: relative;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.66));
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgb(255 255 255 / 0.85);
+  box-shadow: var(--shadow-lift), 0 0 0 1px var(--color-line);
+}
+
+/* Search pill: opens the command palette and filters the board. */
+.search-pill {
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.85);
+  border: 1px solid var(--color-line);
+  box-shadow: 0 1px 2px rgb(30 36 90 / 0.05), 0 10px 24px -16px rgb(40 44 120 / 0.35);
+  transition: box-shadow var(--dur-base) var(--ease-out), border-color var(--dur-base);
+}
+.search-pill:hover { border-color: var(--color-line-strong); }
+.search-pill:focus-within { border-color: rgb(91 76 245 / 0.5); box-shadow: 0 0 0 4px rgb(91 76 245 / 0.12); }
+
+/* Navigation rail item (AppShell): rounded square, filled violet when active. */
+.rail-item { display: grid; place-items: center; gap: 4px; width: 64px; padding: 9px 0 7px; border-radius: 18px; color: var(--color-fg-subtle); transition: background var(--dur-fast), color var(--dur-fast), box-shadow var(--dur-fast); }
+.rail-item:hover { color: var(--color-fg); background: rgb(91 76 245 / 0.07); }
+.rail-item__icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px; transition: inherit; }
+.rail-item[aria-current='page'] { color: var(--color-accent); }
+.rail-item[aria-current='page'] .rail-item__icon { color: #fff; background: linear-gradient(180deg, #6d5ff8, #5242ef); box-shadow: 0 10px 20px -8px rgb(82 66 239 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.3); }
+
+/* Dark storytelling band (landing): ink surface with violet light trails, like the motion reference. */
+.ink-band { background: radial-gradient(900px 500px at 80% 0%, rgb(110 90 255 / 0.28), transparent 60%), radial-gradient(700px 500px at 0% 100%, rgb(46 143 240 / 0.16), transparent 60%), var(--color-ink); color: #ece9ff; }
+.ink-card { background: linear-gradient(160deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.025)); border: 1px solid rgb(255 255 255 / 0.1); border-radius: var(--radius-xl); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08); backdrop-filter: blur(14px); }
+.trail { stroke-dasharray: 14 22; animation: iso-flow 3s linear infinite; }
+
+/* ============================================================
+   Components adapted from Uiverse.io (MIT licence) - authors listed in frontend/CREDITS.md.
+   Re-coloured for the light theme; motion respects prefers-reduced-motion (rule above).
+   ============================================================ */
+
+/* Keyboard key - adapted from Yaya12085 (uiverse.io/Yaya12085/quick-husky-74), light keycap. */
+.keycap {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem;
+  padding: 1px 6px 3px;
+  border-radius: 6px;
+  color: var(--color-fg-muted);
+  font: 600 10px/1.4 var(--font-mono);
+  background: linear-gradient(#fff, #f1f2f8);
+  border: 1px solid var(--color-line-strong);
+  box-shadow: inset 0 -2px 0 rgb(36 44 96 / 0.12), 0 1px 1px rgb(36 44 96 / 0.06);
+}
+
+/* Segmented choice - Saiyed-Tanvir (uiverse.io/Saiyed-Tanvir/stale-parrot-18):
+   a block that slides to the choice, slight 3D tilt toward the hovered side. */
+.segmented {
+  --sc: var(--color-accent);
+  --n: 3;
+  --i: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  padding: 4px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.7);
+  border: 1px solid var(--color-line);
+  box-shadow: inset 0 1px 2px rgb(36 44 96 / 0.06);
+  transition: transform 0.7s ease;
+}
+.segmented__sel {
+  position: absolute;
+  inset-block: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / var(--n));
+  border-radius: 12px;
+  background: var(--sc);
+  box-shadow: 0 8px 18px -8px var(--sc), inset 0 1px 0 rgb(255 255 255 / 0.25);
+  transform: translateX(calc(100% * var(--i)));
+  transition: transform 0.2s var(--ease-out), background 0.2s;
+}
+.segmented > label, .segmented > button { position: relative; z-index: 1; color: var(--color-fg-muted); border-radius: 12px; transition: color 0.15s; }
+.segmented > [data-checked='true'] { color: #fff; }
+.segmented:has(> :first-child:hover) { transform: perspective(700px) rotateY(-6deg); }
+.segmented:has(> :nth-last-child(2):hover) { transform: perspective(700px) rotateY(6deg); }
+
+/* Radar - Javierrocadev (uiverse.io/Javierrocadev/great-swan-88), violet on porcelain. */
+.radar { --rc: #5b4cf5; position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: radial-gradient(circle, #fff, #eceafe 70%); border: 1.5px solid color-mix(in srgb, var(--rc) 60%, transparent); }
+.radar__ring { position: absolute; border: 1px solid color-mix(in srgb, var(--rc) 30%, transparent); border-radius: 50%; }
+.radar__sweep { position: absolute; inset: 0; background: conic-gradient(from 0deg, transparent 0 300deg, color-mix(in srgb, var(--rc) 30%, transparent) 355deg, var(--rc) 360deg); animation: radar-turn 3s linear infinite; border-radius: 50%; }
+.radar__dot { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--rc); animation: radar-blip 1.5s ease infinite; }
+@keyframes radar-turn { to { transform: rotate(360deg); } }
+@keyframes radar-blip {
+  0%, 60% { transform: scale(0.95); box-shadow: 0 0 10px 4px rgb(91 76 245 / 0.25); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgb(91 76 245 / 0.5); opacity: 0; }
+}
+
+/* Card stack - Spacious74 (uiverse.io/Spacious74/black-dragon-31): two cards peeking above the main one. */
+.card-stack { position: relative; margin-top: 18px; }
+.card-stack::before, .card-stack::after {
+  content: '';
+  position: absolute;
+  inset-inline: 22px;
+  top: -16px;
+  height: 40px;
+  border: 1px solid rgb(255 255 255 / 0.9);
+  border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+  background: linear-gradient(#e4e2fb, #f0effc);
+  box-shadow: 0 -6px 18px -12px rgb(56 46 160 / 0.4);
+  z-index: 0;
+}
+.card-stack::after { inset-inline: 11px; top: -8px; background: linear-gradient(#efeefd, #f7f7fe); }
+.card-stack > * { position: relative; z-index: 1; }
+
+/* Dual-ring spinner - AHMED-MIT (uiverse.io/AHMED-MIT/curly-rabbit-4). */
+.spinner-dual { width: 1em; height: 1em; display: inline-grid; border: 0.08em solid #0000; border-radius: 50%; border-color: currentColor #0000; animation: spin-dual 1s infinite linear; }
+.spinner-dual::before, .spinner-dual::after { content: ''; grid-area: 1/1; margin: 0.04em; border: inherit; border-radius: 50%; }
+.spinner-dual::before { border-color: rgb(255 255 255 / 0.7) #0000; animation: inherit; animation-duration: 0.5s; animation-direction: reverse; }
+.spinner-dual::after { margin: 0.16em; }
+@keyframes spin-dual { 100% { transform: rotate(1turn); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .segmented:has(> :hover) { transform: none; }
+  .radar__sweep { animation: none; background: conic-gradient(from 40deg, transparent 0 300deg, rgb(91 76 245 / 0.4) 360deg); }
+}
+}
+
+/* Mouse-tracking glow border + soft inner light on hover (operator board + citizen cards). */
+.glow-card::before, .glow-card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity var(--dur-base, 200ms) ease-out; }
+.glow-card::before { padding: 1.5px; background: radial-gradient(160px circle at var(--mx, 50%) var(--my, 50%), rgb(91 76 245 / 0.7), rgb(46 143 240 / 0.25) 45%, transparent 70%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.glow-card::after { background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgb(91 76 245 / 0.08), transparent 70%); }
+.glow-card:hover::before, .glow-card:hover::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .glow-card::before, .glow-card::after { transition: none; } }
+
+/* ---------- Incident cards (pastel card + organic blob illustration) ---------- */
+.incident-card {
+  background: linear-gradient(180deg, var(--tone-bg) 0%, color-mix(in srgb, var(--tone-bg) 45%, white) 100%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.9), 0 1px 2px rgb(30 36 90 / 0.05), 0 22px 44px -30px color-mix(in srgb, var(--tone) 70%, transparent);
+  transition: transform 220ms var(--ease-out, ease-out), box-shadow 220ms ease-out;
+}
+.incident-card:hover {
+  transform: translateY(-3px);
+  box-shadow: inset 0 0 0 1px #fff, 0 2px 4px rgb(30 36 90 / 0.05), 0 30px 54px -28px color-mix(in srgb, var(--tone) 80%, transparent);
+}
+.incident-art .art-blob { transform-box: view-box; transform-origin: 50px 50px; transition: transform 700ms cubic-bezier(.22,1,.36,1); }
+.incident-art .art-picto { transform-box: fill-box; transform-origin: center; transition: transform 400ms cubic-bezier(.22,1,.36,1); }
+.group:hover .incident-art .art-blob-a { transform: rotate(14deg) scale(1.03); }
+.group:hover .incident-art .art-blob-b { transform: rotate(-18deg) scale(1.06); }
+.group:hover .incident-art .art-picto { transform: translateY(-1.5px); }
+@media (prefers-reduced-motion: reduce) {
+  .incident-card, .incident-art .art-blob, .incident-art .art-picto { transition: none; }
+  .incident-card:hover { transform: none; }
+  .group:hover .incident-art .art-blob-a, .group:hover .incident-art .art-blob-b, .group:hover .incident-art .art-picto { transform: none; }
+}

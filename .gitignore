@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.production
+.env.local
+.jwt-secret
+.aws-sam/
+backend/.data/
+simulator/results/
+__pycache__/
+*.log
+.DS_Store
