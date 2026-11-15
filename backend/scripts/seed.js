@@ -23,10 +23,10 @@ for (const c of DEFAULT_CATEGORIES) {
 clearCategoryCache();
 
 export const ACCOUNTS = [
-  { role: 'ADMIN', name: 'Admin Municipalité', email: 'admin@smartcity.tn', password: 'Admin@2026' },
-  { role: 'OPERATOR', name: 'Sami Ben Ali', email: 'operateur1@smartcity.tn', password: 'Operateur@2026', zone: 'Ariana' },
-  { role: 'OPERATOR', name: 'Leila Trabelsi', email: 'operateur2@smartcity.tn', password: 'Operateur@2026', zone: 'Tunis Centre' },
-  { role: 'OPERATOR', name: 'Karim Jaziri', email: 'operateur3@smartcity.tn', password: 'Operateur@2026', zone: 'La Marsa' },
+  { role: 'ADMIN', name: 'Mouhib Hamzaoui', email: 'hamzaouimouhib@smartcity.tn', password: 'Admin@2026' },
+  { role: 'OPERATOR', name: 'Amine Aloui', email: 'alouiamine@smartcity.tn', password: 'Operateur@2026', zone: 'Ariana' },
+  { role: 'OPERATOR', name: 'Maryem Elmabrouk', email: 'elmabroukmaryem@smartcity.tn', password: 'Operateur@2026', zone: 'Tunis Centre' },
+  { role: 'OPERATOR', name: 'Meys Ben Zekri', email: 'benzekrimeys@smartcity.tn', password: 'Operateur@2026', zone: 'La Marsa' },
   { role: 'CITIZEN', name: 'Amira Gharbi', email: 'citoyen1@smartcity.tn', password: 'Citoyen@2026' },
   { role: 'CITIZEN', name: 'Youssef Mansouri', email: 'citoyen2@smartcity.tn', password: 'Citoyen@2026' },
   { role: 'CITIZEN', name: 'Nour Chaabane', email: 'citoyen3@smartcity.tn', password: 'Citoyen@2026' },
@@ -45,9 +45,9 @@ for (const a of ACCOUNTS) {
 
 if (process.argv.includes('--demo')) {
   const [c1, c2, c3, c4] = ['citoyen1', 'citoyen2', 'citoyen3', 'citoyen4'].map((n) => users[`${n}@smartcity.tn`]);
-  const admin = users['admin@smartcity.tn'];
-  const op1 = users['operateur1@smartcity.tn'];
-  const op2 = users['operateur2@smartcity.tn'];
+  const admin = users['hamzaouimouhib@smartcity.tn'];
+  const op1 = users['alouiamine@smartcity.tn'];
+  const op2 = users['elmabroukmaryem@smartcity.tn'];
   const report = (citizen, body) => createReport(citizen, body);
 
   // 1) Same broken street light reported 4 times near TEK-UP -> ONE incident with 4 reports.

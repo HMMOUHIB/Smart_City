@@ -4,7 +4,7 @@ import { computePriority, hoursSince } from '../../../backend/src/domain/priorit
 import { LIFECYCLE } from '../../../backend/src/domain/stateMachine.js';
 import { ZONES, zoneOf } from '../../../backend/src/domain/geo.js';
 
-const KEY = 'sc_mock_db_v3';
+const KEY = 'sc_mock_db_v4';
 
 export const CATEGORIES = [
   { code: 'WATER_LEAK', label: "Fuite d'eau", weight: 1.0, active: true },
@@ -27,10 +27,10 @@ const VIRTUAL = ['Mehdi K.', 'Sarra B.', 'Ons T.', 'Walid H.', 'Rim J.', 'Anis M
 const ADDRESSES = ['Avenue Habib Bourguiba', 'Rue de Marseille', 'Avenue de la Liberté', 'Rue du Lac Biwa', 'Avenue Taïeb Mhiri', 'Boulevard du 7 Novembre', 'Rue Ibn Khaldoun', 'Avenue Hédi Nouira', 'Rue de Palestine', 'Avenue de Carthage'];
 
 export const USERS = [
-  { id: 'USR-ADMIN001', role: 'ADMIN', name: 'Admin Municipalité', email: 'admin@smartcity.tn', password: 'Admin@2026' },
-  { id: 'USR-OPER0001', role: 'OPERATOR', name: 'Sami Ben Ali', email: 'operateur1@smartcity.tn', password: 'Operateur@2026', zone: 'Ariana' },
-  { id: 'USR-OPER0002', role: 'OPERATOR', name: 'Leila Trabelsi', email: 'operateur2@smartcity.tn', password: 'Operateur@2026', zone: 'Tunis Centre' },
-  { id: 'USR-OPER0003', role: 'OPERATOR', name: 'Karim Jaziri', email: 'operateur3@smartcity.tn', password: 'Operateur@2026', zone: 'La Marsa' },
+  { id: 'USR-ADMIN001', role: 'ADMIN', name: 'Mouhib Hamzaoui', email: 'hamzaouimouhib@smartcity.tn', password: 'Admin@2026' },
+  { id: 'USR-OPER0001', role: 'OPERATOR', name: 'Amine Aloui', email: 'alouiamine@smartcity.tn', password: 'Operateur@2026', zone: 'Ariana' },
+  { id: 'USR-OPER0002', role: 'OPERATOR', name: 'Maryem Elmabrouk', email: 'elmabroukmaryem@smartcity.tn', password: 'Operateur@2026', zone: 'Tunis Centre' },
+  { id: 'USR-OPER0003', role: 'OPERATOR', name: 'Meys Ben Zekri', email: 'benzekrimeys@smartcity.tn', password: 'Operateur@2026', zone: 'La Marsa' },
   { id: 'USR-CITI0001', role: 'CITIZEN', name: 'Amira Gharbi', email: 'citoyen1@smartcity.tn', password: 'Citoyen@2026' },
   { id: 'USR-CITI0002', role: 'CITIZEN', name: 'Youssef Mansouri', email: 'citoyen2@smartcity.tn', password: 'Citoyen@2026' },
   { id: 'USR-CITI0003', role: 'CITIZEN', name: 'Nour Chaabane', email: 'citoyen3@smartcity.tn', password: 'Citoyen@2026' },
@@ -112,8 +112,8 @@ function seed() {
       t += (1 + r() * 20) * 3_600_000;
       const at = new Date(Math.min(t, now - 60_000)).toISOString();
       const to = LIFECYCLE[s];
-      if (to === 'ASSIGNED') db.events.push({ incidentId: id, kind: 'ASSIGNED', from: 'REVIEWED', to, by: 'USR-ADMIN001', byName: 'Admin Municipalité', details: { operatorId: op.id, operatorName: op.name }, at });
-      else db.events.push({ incidentId: id, kind: 'STATUS_CHANGED', from: LIFECYCLE[s - 1], to, by: s <= 1 ? 'USR-OPER0001' : op.id, byName: s <= 1 ? 'Sami Ben Ali' : op.name, at, note: to === 'RESOLVED' ? 'Réparation effectuée, vérifiée sur place.' : undefined });
+      if (to === 'ASSIGNED') db.events.push({ incidentId: id, kind: 'ASSIGNED', from: 'REVIEWED', to, by: 'USR-ADMIN001', byName: 'Mouhib Hamzaoui', details: { operatorId: op.id, operatorName: op.name }, at });
+      else db.events.push({ incidentId: id, kind: 'STATUS_CHANGED', from: LIFECYCLE[s - 1], to, by: s <= 1 ? 'USR-OPER0001' : op.id, byName: s <= 1 ? 'Amine Aloui' : op.name, at, note: to === 'RESOLVED' ? 'Réparation effectuée, vérifiée sur place.' : undefined });
       if (to === 'RESOLVED') { inc.resolvedAt = at; inc.resolutionNote = 'Réparation effectuée, vérifiée sur place.'; }
       if (to === 'CLOSED') inc.closedAt = at;
       inc.updatedAt = at;

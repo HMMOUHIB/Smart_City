@@ -100,8 +100,8 @@ Demo accounts (created by the seed):
 
 | Role | E-mail | Password |
 |---|---|---|
-| Admin | admin@smartcity.tn | Admin@2026 |
-| Operator | operateur1@smartcity.tn (also 2, 3) | Operateur@2026 |
+| Admin | hamzaouimouhib@smartcity.tn | Admin@2026 |
+| Operator | alouiamine@smartcity.tn (also elmabroukmaryem@, benzekrimeys@) | Operateur@2026 |
 | Citizen | citoyen1@smartcity.tn (also 2, 3, 4) | Citoyen@2026 |
 
 Frontend checks: `npm run lint` (0 errors, 0 warnings) and `npm run build`. Screenshots of every screen, desktop and mobile, are in `docs/screenshots/`.

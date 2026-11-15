@@ -9,8 +9,8 @@ import { tr } from '../i18n/index.js';
 
 const DEMO = [ // labels translated at render
   { label: 'Citoyen', email: 'citoyen1@smartcity.tn', password: 'Citoyen@2026' },
-  { label: 'Opérateur', email: 'operateur1@smartcity.tn', password: 'Operateur@2026' },
-  { label: 'Admin', email: 'admin@smartcity.tn', password: 'Admin@2026' },
+  { label: 'Opérateur', email: 'alouiamine@smartcity.tn', password: 'Operateur@2026' },
+  { label: 'Admin', email: 'hamzaouimouhib@smartcity.tn', password: 'Admin@2026' },
 ];
 
 // Only follow internal paths after login (no open redirect).
