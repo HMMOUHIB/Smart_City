@@ -8,6 +8,8 @@ import { IconBadges, IconJoin, IconLocate, IconResolved, IconVoices } from '../.
 import { useAuth } from '../auth/AuthProvider.jsx';
 import { useAssign, useComment, useIncident, useMerge, useOperators, useTransition } from './queries.js';
 import { PhotoGallery } from './PhotoGallery.jsx';
+import { ExamplePhotos } from './ExamplePhotos.jsx';
+import { getIncidentPhotos, incidentPhotoAlt, isRealPhoto } from '../../utils/incidentPhoto.js';
 import { PhotoPicker } from './PhotoPicker.jsx';
 import { toastError } from '../../lib/toast.js';
 import { ACTION_LABEL, SEVERITY, STATUS } from '../../lib/constants.js';
@@ -158,6 +160,7 @@ export function IncidentDetail({ id, layout = 'page' }) {
   const staff = user.role !== 'CITIZEN';
   const others = reports.filter((r) => !r.mine).length;
   const drawer = layout === 'drawer';
+  const examples = getIncidentPhotos({ id: incident.id, categoryCode: incident.categoryCode, severity: incident.severity });
 
   const lifecycle = (
     <Panel className="p-5">
@@ -169,7 +172,14 @@ export function IncidentDetail({ id, layout = 'page' }) {
 
   const main = (
     <>
-      {photos.length ? <Section title={tr('Photos')} icon={null}><PhotoGallery photos={photos} label={tr('Photo du signalement')} large={!drawer} /></Section> : null}
+      {photos.length || examples.length ? (
+        <Section title={tr('Photos')} icon={null}>
+          {examples.length && !photos.some((p) => isRealPhoto(p.url)) ? (
+            <ExamplePhotos key={examples.join('|')} photos={examples} fallback={photos} large={!drawer}
+              alt={incidentPhotoAlt(incident.severity, incident.categoryLabel)} caption={[incident.categoryLabel, incident.zone].filter(Boolean).join(' · ')} />
+          ) : <PhotoGallery photos={photos} label={tr('Photo du signalement')} large={!drawer} />}
+        </Section>
+      ) : null}
       <Section title={tr('Le problème')} icon={IconLocate}>
         <p className="text-base leading-relaxed text-fg">{incident.description}</p>
         <dl className="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">

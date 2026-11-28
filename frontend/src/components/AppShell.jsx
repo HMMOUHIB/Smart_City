@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from 'react';
+import { Suspense, useEffect, useReducer, useState } from 'react';
 import { NavLink, useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
 import { Search } from 'lucide-react';
@@ -59,7 +59,7 @@ function AnimatedOutlet() {
         animate={{ opacity: 1, y: 0, transition: { duration: DURATION.base, ease: EASE_OUT } }}
         exit={{ opacity: 0, transition: { duration: DURATION.fast * 0.75, ease: EASE_IN } }}
       >
-        {outlet}
+        <Suspense fallback={null}>{outlet}</Suspense>
       </motion.div>
     </AnimatePresence>
   );

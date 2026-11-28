@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { LazyMotion, MotionConfig } from 'motion/react';
@@ -8,21 +8,24 @@ import { TooltipProvider } from '../components/ui/misc.jsx';
 import { PageLoader } from '../components/PageLoader.jsx';
 import { LangProvider } from '../i18n/LangProvider.jsx';
 
-// Code-split per route: each page is its own chunk.
-const AppShell = lazy(() => import('../components/AppShell.jsx'));
-const Landing = lazy(() => import('../pages/Landing.jsx'));
-const Login = lazy(() => import('../pages/Login.jsx'));
-const Register = lazy(() => import('../pages/Register.jsx'));
-const NotFound = lazy(() => import('../pages/NotFound.jsx'));
-const Forbidden = lazy(() => import('../pages/Forbidden.jsx'));
-const ReportWizard = lazy(() => import('../pages/citizen/ReportWizard.jsx'));
-const MyIncidents = lazy(() => import('../pages/citizen/MyIncidents.jsx'));
-const Notifications = lazy(() => import('../pages/citizen/Notifications.jsx'));
-const IncidentPage = lazy(() => import('../pages/IncidentPage.jsx'));
-const Board = lazy(() => import('../pages/operator/Board.jsx'));
-const Dashboard = lazy(() => import('../pages/admin/Dashboard.jsx'));
-const Users = lazy(() => import('../pages/admin/Users.jsx'));
-const Categories = lazy(() => import('../pages/admin/Categories.jsx'));
+
+const preload = [() => import('../components/map/HexMap.jsx')];
+const page = (load) => { preload.push(load); return lazy(load); };
+
+const AppShell = page(() => import('../components/AppShell.jsx'));
+const Landing = page(() => import('../pages/Landing.jsx'));
+const Login = page(() => import('../pages/Login.jsx'));
+const Register = page(() => import('../pages/Register.jsx'));
+const NotFound = page(() => import('../pages/NotFound.jsx'));
+const Forbidden = page(() => import('../pages/Forbidden.jsx'));
+const ReportWizard = page(() => import('../pages/citizen/ReportWizard.jsx'));
+const MyIncidents = page(() => import('../pages/citizen/MyIncidents.jsx'));
+const Notifications = page(() => import('../pages/citizen/Notifications.jsx'));
+const IncidentPage = page(() => import('../pages/IncidentPage.jsx'));
+const Board = page(() => import('../pages/operator/Board.jsx'));
+const Dashboard = page(() => import('../pages/admin/Dashboard.jsx'));
+const Users = page(() => import('../pages/admin/Users.jsx'));
+const Categories = page(() => import('../pages/admin/Categories.jsx'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -49,6 +52,11 @@ const STAFF = ['OPERATOR', 'ADMIN'];
 const ADMIN = ['ADMIN'];
 
 export default function App() {
+  useEffect(() => {
+    const run = () => preload.forEach((load) => load().catch(() => {}));
+    const id = window.requestIdleCallback ? window.requestIdleCallback(run) : setTimeout(run, 800);
+    return () => (window.cancelIdleCallback ? window.cancelIdleCallback(id) : clearTimeout(id));
+  }, []);
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>

@@ -60,11 +60,11 @@ export async function createReport(user, body) {
   const input = {
     categoryCode: oneOf(body, 'categoryCode', activeCodes, { label: 'Category' }),
     severity: oneOf(body, 'severity', SEVERITIES, { label: 'Severity' }),
-    description: str(body, 'description', { min: 10, max: 600, label: 'Description' }),
+    description: str(body, 'description', { required: false, max: 600, label: 'Description' }) || '',
     lat: num(body, 'lat', { min: -90, max: 90, label: 'Latitude' }),
     lng: num(body, 'lng', { min: -180, max: 180, label: 'Longitude' }),
     address: str(body, 'address', { required: false, max: 200, label: 'Address' }),
-    photoKey: str(body, 'photoKey', { required: false, max: 300, label: 'Photo' }),
+    photoKey: str(body, 'photoKey', { max: 300, label: 'Photo' }),
     // Optional: the citizen's answer to the duplicate question (POST /reports/preview).
     choice: oneOf(body, 'choice', ['join', 'new'], { required: false, label: 'Choice' }),
   };

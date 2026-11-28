@@ -4,18 +4,18 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Check, Send } from 'lucide-react';
 import { IconJoin, IconLocate, IconReport } from '../../components/icons.jsx';
-import { Radar, Segmented } from '../../components/ui/fx.jsx';
+import { Radar } from '../../components/ui/fx.jsx';
 import { useCategories, useCreateReport, usePreview } from '../../features/incidents/queries.js';
 import { PhotoPicker } from '../../features/incidents/PhotoPicker.jsx';
 import { reverseGeocode } from '../../lib/geocode.js';
-import { describeError } from '../../lib/errors.js';
-import { SEVERITY, categoryIcon } from '../../lib/constants.js';
+import { IncidentTypeList } from '../../features/incidents/IncidentTypeList.jsx';
+import { SeverityLevels } from '../../features/incidents/SeverityLevels.jsx';
 import { meters } from '../../lib/format.js';
 import { DURATION, EASE_IN, EASE_OUT } from '../../lib/motion.js';
 import { cn } from '../../lib/cn.js';
 import { Button } from '../../components/ui/button.jsx';
 import { Field, Input, Textarea } from '../../components/ui/form.jsx';
-import { Panel, Skeleton } from '../../components/ui/misc.jsx';
+import { Panel } from '../../components/ui/misc.jsx';
 import { ErrorState, InlineError, PageHeader } from '../../components/states.jsx';
 import { IncidentId, PriorityBadge, StatusBadge } from '../../components/badges.jsx';
 import { LocationPicker, MergeMap } from '../../components/map/index.jsx';
@@ -41,42 +41,24 @@ function Stepper({ step }) {
 }
 
 function StepCategory({ form, set }) {
-  const { data: categories, isLoading, error, refetch } = useCategories();
+  const { data: categories, error, refetch } = useCategories();
+  const [open, setOpen] = useState(form.categoryCode ?? null); // one type open at a time
   if (error) return <ErrorState error={error} onRetry={refetch} />;
+  const current = categories?.find((c) => c.code === open);
   return (
     <div className="flex flex-col gap-6">
       <fieldset>
         <legend className="mb-3 font-display text-lg font-semibold">{tr('Quel est le problème ?')}</legend>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {isLoading ? Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-28" />) : categories.map((c) => {
-            const Icon = categoryIcon(c.code);
-            const on = form.categoryCode === c.code;
-            return (
-              <label key={c.code} className={cn('group relative flex cursor-pointer flex-col items-start gap-3 rounded-lg border p-4 transition-[border-color,background,box-shadow] duration-150 focus-within:ring-2 focus-within:ring-accent',
-                on ? 'border-accent bg-accent-soft shadow-glow' : 'border-line bg-panel hover:border-line-strong hover:bg-panel-hover')}>
-                <input type="radio" name="category" value={c.code} checked={on} onChange={() => set({ categoryCode: c.code })} className="sr-only" />
-                <span className={cn('grid size-12 place-items-center rounded-md transition-colors duration-150', on ? 'bg-accent text-accent-fg' : 'bg-bg/60 text-fg-muted group-hover:text-accent')}>
-                  <Icon className="size-7" aria-hidden="true" />
-                </span>
-                <span className="text-sm font-medium leading-snug">{c.label}</span>
-                {on ? <Check className="absolute right-3 top-3 size-4 text-accent" aria-hidden="true" /> : null}
-              </label>
-            );
-          })}
-        </div>
+        <IncidentTypeList categories={categories} selected={form.categoryCode} open={open}
+          onToggle={(code) => { set({ categoryCode: code }); setOpen(open === code ? null : code); }} />
       </fieldset>
-      <div>
-        <p id="severity-label" className="mb-3 font-display text-lg font-semibold">{tr('Gravité')}</p>
-        {/* Uiverse segmented control (Saiyed-Tanvir); the glow takes the colour of the chosen severity */}
-        <Segmented
-          name="severity"
-          label={tr('Gravité')}
-          value={form.severity}
-          onChange={(severity) => set({ severity })}
-          color={`var(--color-prio-${form.severity === 'HIGH' ? 'high' : form.severity === 'MEDIUM' ? 'medium' : 'low'})`}
-          options={Object.entries(SEVERITY).map(([value, v]) => ({ value, label: v.label, hint: v.hint }))}
-          className="w-full"
-        />
+      <div id="severity-levels">
+        {current ? (
+          <>
+            <p className="mb-3 font-display text-lg font-semibold">{tr('Gravité : {type}', { type: current.label })}</p>
+            <SeverityLevels code={current.code} typeLabel={current.label} value={form.severity} onChange={(severity) => set({ categoryCode: current.code, severity })} />
+          </>
+        ) : null}
       </div>
     </div>
   );
@@ -134,16 +116,16 @@ function StepLocation({ form, set }) {
   );
 }
 
-function StepDetails({ form, set, onBusyChange, descError, onDescBlur }) {
+function StepDetails({ form, set, onBusyChange }) {
   return (
     <div className="flex flex-col gap-5">
       <h2 className="font-display text-lg font-semibold">{tr('Une photo et quelques mots')}</h2>
       <div>
-        <p className="mb-2 text-sm font-medium">{tr('Photo')} <span className="font-normal text-fg-subtle">{tr('(facultatif, recommandé)')}</span></p>
+        <p className="mb-2 text-sm font-medium">{tr('Photo')} <span className="font-normal text-fg-subtle">{tr('(obligatoire)')}</span></p>
         <PhotoPicker value={form.photo} onChange={(photo) => set({ photo })} onBusyChange={onBusyChange} />
       </div>
-      <Field label={tr('Description')} error={descError} hint={tr('{n}/600 — décrivez ce que vous voyez', { n: (form.description || '').trim().length })}>
-        <Textarea rows={4} maxLength={600} value={form.description || ''} onBlur={onDescBlur} onChange={(e) => set({ description: e.target.value })} placeholder={tr('Ex. : Lampadaire cassé devant l\'entrée de l\'université, la rue est dans le noir.')} />
+      <Field label={tr('Description')} optional hint={tr('{n}/600 — décrivez ce que vous voyez', { n: (form.description || '').trim().length })}>
+        <Textarea rows={4} maxLength={600} value={form.description || ''} onChange={(e) => set({ description: e.target.value })} placeholder={tr('Ex. : Lampadaire cassé devant l\'entrée de l\'université, la rue est dans le noir.')} />
       </Field>
     </div>
   );
@@ -209,7 +191,6 @@ export default function ReportWizard() {
   const [dir, setDir] = useState(1);
   const [form, setForm] = useState(initial);
   const [uploading, setUploading] = useState(false);
-  const [descTouched, setDescTouched] = useState(false);
   const [match, setMatch] = useState(null);
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
@@ -219,9 +200,8 @@ export default function ReportWizard() {
 
   const set = useCallback((patch) => setForm((f) => ({ ...f, ...patch })), []);
   const desc = (form.description || '').trim();
-  const descError = descTouched && desc.length < 10 ? tr('Au moins 10 caractères, pour que l’opérateur comprenne le problème.') : null;
-  const serverInfo = describeError(error);
-  const canNext = [!!form.categoryCode, form.lat !== undefined, desc.length >= 10 && !uploading][step];
+  const canSubmit = !!form.photo?.key && !uploading;
+  const canNext = [!!form.categoryCode, form.lat !== undefined, canSubmit][step];
   const go = (d) => { setDir(d); setStep((s) => s + d); setError(null); };
 
   const send = async (choice, joinIncidentId) => {
@@ -235,7 +215,7 @@ export default function ReportWizard() {
       setMatch(null);
     } catch (err) {
       setError(err);
-      if (err.details?.field === 'description') { setDescTouched(true); setDir(1); setStep(2); }
+      if (err.details?.field === 'photoKey') { setDir(1); setStep(2); }
       if (err.code === 'NOT_A_DUPLICATE') setMatch(null);
     } finally {
       setBusy(null);
@@ -243,8 +223,7 @@ export default function ReportWizard() {
   };
 
   const submit = async () => {
-    setDescTouched(true);
-    if (desc.length < 10 || uploading || busy) return;
+    if (!canSubmit || busy) return;
     setBusy('send');
     setError(null);
     try {
@@ -256,7 +235,7 @@ export default function ReportWizard() {
     await send(undefined);
   };
 
-  if (result) return <Success result={result} onAgain={() => { setResult(null); setForm(initial); setStep(0); setDescTouched(false); }} />;
+  if (result) return <Success result={result} onAgain={() => { setResult(null); setForm(initial); setStep(0); }} />;
 
   const variants = {
     enter: (d) => ({ opacity: 0, x: reduce ? 0 : d * 24 }),
@@ -278,13 +257,13 @@ export default function ReportWizard() {
             <motion.div key={step} custom={dir} variants={variants} initial="enter" animate="center" exit="exit">
               {step === 0 ? <StepCategory form={form} set={set} /> : null}
               {step === 1 ? <StepLocation form={form} set={set} /> : null}
-              {step === 2 ? <StepDetails form={form} set={set} onBusyChange={setUploading} descError={descError || (serverInfo?.field === 'description' ? serverInfo.message : null)} onDescBlur={() => setDescTouched(true)} /> : null}
+              {step === 2 ? <StepDetails form={form} set={set} onBusyChange={setUploading} /> : null}
             </motion.div>
           </AnimatePresence>
         </Panel>
       )}
 
-      {error && !(serverInfo?.field === 'description') ? <InlineError error={error} /> : null}
+      {error ? <InlineError error={error} /> : null}
 
       {!match ? (
         <div className="glass sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 -mx-1 flex items-center justify-between gap-3 rounded-lg p-3 lg:static lg:bg-transparent lg:p-0 lg:shadow-none lg:[backdrop-filter:none] lg:border-0">
@@ -292,7 +271,7 @@ export default function ReportWizard() {
           {step < 2 ? (
             <Button onClick={() => go(1)} disabled={!canNext}>{step === 1 && form.lat === undefined ? <><IconReport /> {tr('Placez le problème')}</> : <>{tr('Continuer')} <ArrowRight /></>}</Button>
           ) : (
-            <Button onClick={submit} loading={busy === 'send'} disabled={uploading || !!busy}>
+            <Button onClick={submit} loading={busy === 'send'} disabled={!canSubmit || !!busy}>
               {uploading ? tr('Envoi de la photo…') : <><Send /> {tr('Envoyer le signalement')}</>}
             </Button>
           )}

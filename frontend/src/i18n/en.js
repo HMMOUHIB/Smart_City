@@ -1,7 +1,7 @@
 // English strings, keyed by the French source text (see i18n/index.js). Placeholders: {name}.
 export default {
   "(facultatif)": "(optional)",
-  "(facultatif, recommandé)": "(optional, recommended)",
+  "(obligatoire)": "(required)",
   ", Espace pour déplacer vers {to}": ", Space to move to {to}",
   ", ou sélectionnez-la et utilisez": ", or select it and use",
   ", score {score} sur 100": ", score {score} out of 100",
@@ -148,6 +148,10 @@ export default {
   "Démarrer le traitement": "Start work",
   "Déplacement annulé.": "Move cancelled.",
   "Déplacez l'épingle ou touchez la carte pour être précis.": "Move the pin or tap the map to be precise.",
+  'Gravité : {type}': 'Severity: {type}',
+  'niveau faible': 'low level',
+  'niveau moyen': 'medium level',
+  'niveau élevé': 'high level',
   "Déposez ici": "Drop here",
   "Déposée dans {col}.": "Dropped in {col}.",
   "Désactiver": "Disable",

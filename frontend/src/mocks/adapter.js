@@ -126,9 +126,9 @@ const routes = [
     const cat = db.categories.find((c) => c.code === body.categoryCode && c.active);
     if (!cat) throw bad('categoryCode', 'Category must be one of the active categories');
     if (!['LOW', 'MEDIUM', 'HIGH'].includes(body.severity)) throw bad('severity', 'Severity is required');
-    if (!body.description || body.description.trim().length < 10) throw bad('description', 'Description must be at least 10 characters');
+    if (!body.photoKey) throw bad('photoKey', 'Photo is required');
     if (!Number.isFinite(body.lat) || !Number.isFinite(body.lng)) throw bad('lat', 'Latitude is required');
-    const report = { id: rid('RPT'), citizenId: u.id, citizenName: u.name, categoryCode: cat.code, severity: body.severity, description: body.description.trim(), lat: body.lat, lng: body.lng, address: body.address, photoKey: body.photoKey, createdAt: now() };
+    const report = { id: rid('RPT'), citizenId: u.id, citizenName: u.name, categoryCode: cat.code, severity: body.severity, description: (body.description || '').trim(), lat: body.lat, lng: body.lng, address: body.address, photoKey: body.photoKey, createdAt: now() };
     const ranked = nearbyRanked(db, report);
     const link = (m, linkedBy) => {
       const inc = db.incidents.find((i) => i.id === m.incident.id);

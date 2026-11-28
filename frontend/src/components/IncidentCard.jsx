@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { getIncidentMainPhoto, incidentPhotoAlt } from '../utils/incidentPhoto.js';
 import { m as motion } from 'motion/react';
 import { IconVoices } from './icons.jsx';
 import { fadeUp } from '../lib/motion.js';
@@ -8,6 +10,18 @@ import { IncidentArt } from './IncidentArt.jsx';
 import { toneOf } from '../lib/categoryTone.js';
 import { Lifecycle } from './lifecycle.jsx';
 import { tr } from '../i18n/index.js';
+
+/** Corner thumbnail: own photo, else an example photo of the incident's type + severity (see utils/incidentPhoto.js), else the old pastel one. */
+function Thumb({ report, label, id, severity }) {
+  const [failed, setFailed] = useState(false);
+  const main = getIncidentMainPhoto({ id, categoryCode: report.categoryCode, severity, photoUrls: [report.photoUrl] });
+  const src = failed ? report.photoUrl : main || report.photoUrl;
+  if (!src) return null;
+  return (
+    <img src={src} loading="lazy" onError={() => setFailed(true)} alt={src === main ? incidentPhotoAlt(severity, label) : ''}
+      className="absolute -right-2 bottom-3 size-12 rotate-6 rounded-[14px] border-[3px] border-white object-cover shadow-[0_10px_20px_-10px_rgb(30_36_90/0.5)] transition-transform duration-300 group-hover:rotate-0" />
+  );
+}
 
 /** Citizen card: pastel card tinted by category, organic illustration, status and progress. */
 export function IncidentCard({ report }) {
@@ -28,10 +42,7 @@ export function IncidentCard({ report }) {
 
         <div className="relative my-1">
           <IncidentArt code={report.categoryCode} seed={target} size={150} />
-          {report.photoUrl ? (
-            <img src={report.photoUrl} alt="" loading="lazy"
-              className="absolute -right-2 bottom-3 size-12 rotate-6 rounded-[14px] border-[3px] border-white object-cover shadow-[0_10px_20px_-10px_rgb(30_36_90/0.5)] transition-transform duration-300 group-hover:rotate-0" />
-          ) : null}
+          <Thumb report={report} label={inc.categoryLabel} id={target} severity={inc.severity ?? report.severity} />
         </div>
 
         <p className="line-clamp-2 max-w-[32ch] text-sm leading-relaxed text-fg-muted">{report.description}</p>
